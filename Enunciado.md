@@ -1,4 +1,4 @@
-# Exercício — Integração com MySQL (Floricultura)
+# Exercício - Integração com MySQL (Floricultura)
 
 Você vai integrar uma aplicação ao banco de uma **floricultura**, que guarda as plantas à venda. Faça em **Python**, em **Java** ou nos dois (se fizer nos dois, compare as soluções).
 

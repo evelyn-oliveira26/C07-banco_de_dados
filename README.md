@@ -21,6 +21,7 @@ Banco de dados para uma empresa do setor industrial, com o controle de empregado
 - `trabalho_bd.mwb` - modelo gerado pelo MySQL Workbench (parte 1).
 - `trabalho_bd_imagem.png` - imagem do diagrama (parte 1).
 - `trabalho_bd.sql` - script SQL da implementação (parte 2).
+- `aplicacao-java/` - aplicação em Java integrada ao banco (parte 3).
 
 ---
 
@@ -153,3 +154,44 @@ A role pode consultar Setor e Produto, consultar, inserir e alterar em Producao 
 
 1. View `empregado_publico`: acesso aos empregados sem expor CPF e salário.
 2. Triggers de `UPDATE` e `DELETE` em `Detalhe_Producao`: o total da produção fica correto em qualquer alteração dos itens.
+
+---
+
+# Parte 3 - Integração com Java
+
+A pasta [`aplicacao-java`](aplicacao-java) tem um sistema em Java com menu interativo no terminal, ligado ao banco `trabalho_bd` pelo driver JDBC do MySQL (`mysql-connector-j`).
+
+## Como executar
+
+1. Executar o `trabalho_bd.sql` no MySQL Workbench para criar o banco com os dados.
+2. Abrir a pasta `aplicacao-java` no IntelliJ como projeto Maven. O `pom.xml` já tem o driver do MySQL.
+3. Conferir a senha do MySQL em `ConnectionDAO.java`.
+4. Rodar a classe `Main`.
+
+## Estrutura do código
+
+| Arquivo | Papel |
+|---|---|
+| `ConnectionDAO` | Guarda os dados de acesso, abre a conexão com `DriverManager.getConnection`, fecha os recursos e traduz os erros de chave estrangeira e de `UNIQUE` |
+| `Empresa`, `Setor`, `Empregado`, `Produto`, `Producao`, `Projeto` | Classes modelo: cada objeto é uma linha da tabela |
+| `EmpresaDAO`, `SetorDAO`, `EmpregadoDAO`, `ProdutoDAO`, `ProducaoDAO`, `ProjetoDAO` | Comandos SQL de cada tabela. `ProducaoDAO` e `ProjetoDAO` também cuidam das tabelas intermediárias `Detalhe_Producao` e `Participacao_Projeto` |
+| `ConsultaDAO` | Consultas com JOIN e a consulta à view `resumo_producao` |
+| `Main` | Menu interativo |
+
+Todos os comandos usam `PreparedStatement` com parâmetros `?`, e não texto do usuário colado no SQL. Cada operação abre a conexão, executa o comando e fecha tudo no `finally`.
+
+## Requisitos atendidos
+
+| Requisito | Como foi feito |
+|---|---|
+| Gerenciar todas as entidades | Menus de Empresas, Setores, Empregados, Produtos, Produções e Projetos, com cadastrar, listar, buscar, atualizar e remover. Os participantes dos projetos e os produtos de cada produção também são incluídos e removidos pelo menu |
+| Busca geral | Opção "Listar todos" em cada menu |
+| Busca por filtro | Empresa: nome. Setor: nome e empresa. Empregado: nome, cargo e setor. Produto: nome e categoria. Produção: data e setor. Projeto: nome e empresa |
+| UPDATE com filtro | Opção "Atualizar (por código)" em cada menu. O sistema mostra o registro atual e Enter mantém o valor de cada campo |
+| UPDATE sem filtro | Reajuste percentual do salário de todos os empregados e do valor de todos os produtos, com confirmação |
+| DELETE com filtro | Sempre pelo código (ou pela chave composta, nas tabelas intermediárias), depois de mostrar o registro e pedir confirmação |
+| JOIN 1:N | Empregados com setor, empresa e responsável |
+| JOIN 1:1 | Produtos e o projeto do qual cada um é o produto principal |
+| JOIN N:M | Participantes de cada projeto e total fabricado de cada produto |
+
+O programa também mostra as regras do banco funcionando: ao adicionar ou remover um produto de uma produção, o trigger recalcula o total; ao tentar remover um registro que tem outros ligados a ele, a chave estrangeira impede e o programa explica o motivo.
